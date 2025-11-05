@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2048 FROM ZJ</title>
+<style>
+  body {
+    font-family: 'Arial', sans-serif;
+    background: #1e1e2f;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    margin: 0;
+  }
+  h1 {
+    margin-bottom: 20px;
+  }
+  #game-container {
+    background: #2e2e3e;
+    padding: 15px;
+    border-radius: 10px;
+    display: grid;
+    grid-template-columns: repeat(4, 80px);
+    grid-gap: 10px;
+  }
+  .cell {
+    width: 80px;
+    height: 80px;
+    background: #3a3a4d;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: bold;
+    transition: 0.2s;
+  }
+  .cell-2 { background: #d0e1ff; color: #000; }
+  .cell-4 { background: #a3c4ff; color: #000; }
+  .cell-8 { background: #77aaff; color: #fff; }
+  .cell-16 { background: #4d8aff; color: #fff; }
+  .cell-32 { background: #2666ff; color: #fff; }
+  .cell-64 { background: #0044ff; color: #fff; }
+  .cell-128 { background: #0033cc; color: #fff; }
+  .cell-256 { background: #002299; color: #fff; }
+  .cell-512 { background: #001166; color: #fff; }
+  .cell-1024 { background: #000044; color: #fff; }
+  .cell-2048 { background: #000022; color: #fff; }
+  #score {
+    margin-top: 15px;
+    font-size: 18px;
+  }
+  button {
+    margin-top: 10px;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    background: #4d4d66;
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  button:hover { background: #666699; }
+</style>
+</head>
+<body>
+
+<h1>2048 FROM ZJ</h1>
+<div id="game-container"></div>
+<div id="score">分數: 0</div>
+<button onclick="restartGame()">重新開始</button>
+
+<script>
+  const SIZE = 4;
+  let grid = [];
+  let score = 0;
+
+  const container = document.getElementById('game-container');
+  const scoreDisplay = document.getElementById('score');
+
+  function initGrid() {
+    grid = Array(SIZE).fill().map(() => Array(SIZE).fill(0));
+    addRandomTile();
+    addRandomTile();
+    updateUI();
+  }
+
+  function addRandomTile() {
+    let empty = [];
+    for (let i=0;i<SIZE;i++)
+      for(let j=0;j<SIZE;j++)
+        if(grid[i][j]===0) empty.push([i,j]);
+    if(empty.length===0) return;
+    let [i,j] = empty[Math.floor(Math.random()*empty.length)];
+    grid[i][j] = Math.random()<0.9 ? 2 : 4;
+  }
+
+  function updateUI() {
+    container.innerHTML = '';
+    for(let i=0;i<SIZE;i++){
+      for(let j=0;j<SIZE;j++){
+        const cell = document.createElement('div');
+        cell.className = 'cell' + (grid[i][j] ? ' cell-' + grid[i][j] : '');
+        cell.textContent = grid[i][j] || '';
+        container.appendChild(cell);
+      }
+    }
+    scoreDisplay.textContent = '分數: ' + score;
+  }
+
+  function slide(row) {
+    let arr = row.filter(v=>v!==0);
+    for(let i=0;i<arr.length-1;i++){
+      if(arr[i]===arr[i+1]){
+        arr[i]*=2;
+        score+=arr[i];
+        arr[i+1]=0;
+      }
+    }
+    arr = arr.filter(v=>v!==0);
+    while(arr.length<SIZE) arr.push(0);
+    return arr;
+  }
+
+  function moveLeft() {
+    grid = grid.map(slide);
+  }
+
+  function moveRight() {
+    grid = grid.map(r=>slide(r.reverse()).reverse());
+  }
+
+  function transpose(m) {
+    return m[0].map((_,i)=>m.map(row=>row[i]));
+  }
+
+  function moveUp() {
+    grid = transpose(grid);
+    moveLeft();
+    grid = transpose(grid);
+  }
+
+  function moveDown() {
+    grid = transpose(grid);
+    moveRight();
+    grid = transpose(grid);
+  }
+
+  function canMove() {
+    for(let i=0;i<SIZE;i++){
+      for(let j=0;j<SIZE;j++){
+        if(grid[i][j]===0) return true;
+        if(j<SIZE-1 && grid[i][j]===grid[i][j+1]) return true;
+        if(i<SIZE-1 && grid[i][j]===grid[i+1][j]) return true;
+      }
+    }
+    return false;
+  }
+
+  function handleKey(e) {
+    let moved = false;
+    switch(e.key){
+      case 'ArrowUp': moveUp(); moved=true; break;
+      case 'ArrowDown': moveDown(); moved=true; break;
+      case 'ArrowLeft': moveLeft(); moved=true; break;
+      case 'ArrowRight': moveRight(); moved=true; break;
+    }
+    if(moved){
+      addRandomTile();
+      updateUI();
+      if(!canMove()) alert('遊戲結束 😭 分數: '+score);
+    }
+  }
+
+  function restartGame(){
+    score=0;
+    initGrid();
+  }
+
+  document.addEventListener('keydown', handleKey);
+
+  initGrid();
+</script>
+
+</body>
+</html>
